@@ -14,9 +14,9 @@ import java.util.Date;
 @AllArgsConstructor
 public class Employee {
 
-    @NotNull
-    @Min(value = 100, message = "Enter more than two digits")
-    private int id;
+    @NotEmpty(message = "id shouldn't be empty")
+    @Size(min = 2, message = "Enter more than two digits")
+    private String id;
     @NotEmpty(message = "Name cannot be empty")
     @Size(min = 5, message = "Name should be more than 4 characters")
 //    @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])")       //(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@#$%^&+=]).{8,}$")

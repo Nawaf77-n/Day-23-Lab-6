@@ -37,6 +37,12 @@ public class EmployeeController {
             return ResponseEntity.status(400).body(message);
         }
 
+        for (Employee employee1 : employees) {
+            if (employee1.getId().equals(employee.getId())) {
+                return ResponseEntity.status(400).body(new ApiResponse("An employee with that id is already exist")); //checked if employee it exists before
+            }
+        }
+
         employees.add(employee);
 
         return ResponseEntity.status(200).body(new ApiResponse("Employee added Successfully"));
@@ -44,75 +50,53 @@ public class EmployeeController {
 
     //Update an employee
     @PutMapping("/update/{id}")
-    public ResponseEntity<?> updateEmployee (@PathVariable @Valid int id, @RequestBody @Valid Employee employee, Errors errors) {
+    public ResponseEntity<?> updateEmployee (@PathVariable String id, @RequestBody @Valid Employee employee, Errors errors) {
 
         if (errors.hasErrors()) {
             String message = errors.getFieldError().getDefaultMessage();
 
             return ResponseEntity.status(400).body(message);
         }
-//
-//        for (int i = 0; i <= employees.size() - 1 ; i++) {
-//
-//            if (employee.getId() != id) {
-//                return ResponseEntity.status(400).body(new ApiResponse("Enter a valid id"));
-//            }
-//            if (employee.getId() == id) {
-//
-//                employees.set(i, employee);
-//
-//                return ResponseEntity.status(200).body("Employee updated successfully");
-//
-//            }
-//
-//        }
 
-        for (Employee employee1 : employees) {
-
-            if (employee1.getId() != id) {
-                return ResponseEntity.status(400).body(new ApiResponse("Enter a valid id"));
-            } else {
-
-                employees.set(employees.indexOf(employee1.getId()), employee);
-
-                return ResponseEntity.status(200).body("Employee updated successfully");
-
+        for (int i = 0; i < employees.size(); i++) {
+            if (employees.get(i).getId().equals(id)) {
+                employee.setId(id);
+                employees.set(i, employee);
+                return ResponseEntity.status(200).body(new ApiResponse("Employee updated successfully"));
             }
-
         }
 
-        return null;
+        return ResponseEntity.status(400).body(new ApiResponse("There is no employee with that ID"));
+
     }
 
     //Delete an employee
     @DeleteMapping("/delete/{id}")
-    public ResponseEntity<?> deleteEmployee (@PathVariable int id) {
+    public ResponseEntity<?> deleteEmployee (@PathVariable String id) {
 
-        for (Employee employee : employees) {
-            if (employee.getId() == id) {
-
-                employees.remove(employee);
-
+        for (int i = 0; i < employees.size(); i++) {
+            if (employees.get(i).getId().equals(id)) {
+                employees.remove(i);
                 return ResponseEntity.status(200).body(new ApiResponse("Employee deleted successfully"));
             }
-            if (employee.getId() != id) {
-                return ResponseEntity.status(400).body(new ApiResponse("Enter a valid id"));
-            }
         }
-        return null;
 
+        return ResponseEntity.status(400).body(new ApiResponse("There is no employee with that id"));
     }
 
     //Showing employee with matched position
     @GetMapping("/get/position/{position}")
-    public ResponseEntity<?> getEmployeeByPosition (@PathVariable String position) {
+    public ResponseEntity<?> getEmployeeByPosition (@PathVariable String position) { //list for matched position
+
+        ArrayList<Employee> employees1 = new ArrayList<>();
 
         for (Employee employee : employees) {
             if (employee.getPosition().equalsIgnoreCase(position)) {
-                return ResponseEntity.status(200).body((employee));
+                employees1.add(employee);
+                return ResponseEntity.status(200).body((employees1));
             }
         }
-        return null;
+        return ResponseEntity.status(400).body(new ApiResponse("There is no matched employee by that position"));
     }
 
     //showing employees between range of ages
@@ -135,51 +119,27 @@ public class EmployeeController {
 
     }
 
-//    @PutMapping("/apply_annual_leave/{id}")
-//    public ResponseEntity<?> applyAnnualLeave (@PathVariable int id, @RequestBody @Valid Employee employee, Errors errors) {
-//
-//        if (errors.hasErrors()) {
-//
-//            String message = errors.getFieldError().getDefaultMessage();
-//
-//            return ResponseEntity.status(400).body(message);
-//
-//        }
-//
-//        for (Employee employee1 : employees) {
-//            if (employee1.getId() != id) {
-//
-//                return ResponseEntity.status(400).body(new ApiResponse("Enter a valid ID!"));
-//            }
-//            if (employee1.getId() == id && !employee1.isOnLeave() && employee1.getAnnualLeave() >= 1) {
-//                employee.setOnLeave(false);
-//                employee.setAnnualLeave(employee1.getAnnualLeave() - 1);
-//
-//                return ResponseEntity.status(200).body()
-//            }
-//        }
-//    }
-
     @PutMapping("/apply_annual_leave/{id}")
-    public ResponseEntity<?> applyAnnualLeave (@PathVariable int id) {
+    public ResponseEntity<?> applyAnnualLeave (@PathVariable String  id) {
 
         for (Employee employee1 : employees) {
-            if (employee1.getId() != id) {
+            if (employee1.getId().equals(id)) {
+                if (employee1.isOnLeave()) {
+                    return ResponseEntity.status(400).body(new ApiResponse("Employee is currently on leave"));
+                }
 
-                return ResponseEntity.status(400).body(new ApiResponse("Employee doesn't exist. Enter a valid ID!"));
-            }
-            if (employee1.getId() == id && !employee1.isOnLeave() && employee1.getAnnualLeave() >= 1) {
-                employee1.setOnLeave(false);
+                if (employee1.getAnnualLeave() <= 0) {
+                    return ResponseEntity.status(400).body(new ApiResponse("Employee must have at least one day of annual leave remaining"));
+                }
+
+                employee1.setOnLeave(true);
                 employee1.setAnnualLeave(employee1.getAnnualLeave() - 1);
 
-                return ResponseEntity.status(200).body(employee1);
-            }
-            else {
-                return ResponseEntity.status(400).body(new ApiResponse("You are not eligible")); //we should add more conditions and specify why
+                return ResponseEntity.status(200).body(new ApiResponse("Employee annual leave updated successfully"));
             }
         }
 
-        return null;
+        return ResponseEntity.status(400).body(new ApiResponse("There is no employee with that ID"));
     }
 
     @GetMapping("/no_annual_leave")
@@ -200,17 +160,46 @@ public class EmployeeController {
         return ResponseEntity.status(200).body(noLeave);
     }
 
-    @GetMapping("/promote")
-    public ResponseEntity<?> promoteEmployee (@PathVariable int id) {
+    @PutMapping("/promote/{supervisorID}/{employeeID}")
+    public ResponseEntity<?> promoteEmployee(@PathVariable String supervisorID, @PathVariable String employeeID) {
+
+        boolean supervisor = false;
 
         for (Employee employee : employees) {
-            if (employee.getId() == id && employee.getPosition().equalsIgnoreCase("supervisor") && employee.getAge() >= 30 && employee.isOnLeave()) {
-                employee.setPosition("supervisor");
+            if (employee.getId().equals(supervisorID)) {
+                if (!employee.getPosition().equalsIgnoreCase("supervisor")) {
+                    return ResponseEntity.status(400).body(new ApiResponse("The requester is not a supervisor"));
+                }
+                supervisor = true;
+                break;
             }
         }
-        return ResponseEntity.status(200).body(employees);
 
+        if (!supervisor) {
+            return ResponseEntity.status(400).body(new ApiResponse("Employee not found with requesterId"));
+        }
+
+        for (Employee employee : employees) {
+            if (employee.getId().equals(employeeID)) {
+                if (employee.getAge() < 30) {
+
+                    return ResponseEntity.status(400).body(new ApiResponse("Employee must be at least 30 years old"));
+                }
+
+                if (employee.isOnLeave()) {
+
+                    return ResponseEntity.status(400).body(new ApiResponse("Employee shouldn't be on leave"));
+                }
+
+                employee.setPosition("supervisor");
+
+                return ResponseEntity.status(200).body(new ApiResponse("Employee promoted to supervisor successfully"));
+            }
+        }
+
+        return ResponseEntity.status(400).body(new ApiResponse("No employee found with that id"));
     }
-
-
 }
+
+
+
